@@ -1,398 +1,101 @@
-# Domain-Aware Mortality Prediction
+# Responsible Domain-Aware Hybrid Framework for Postoperative Mortality Prediction
 
-A **domain-aware, interpretable deep learning framework** for predicting perioperative mortality from routinely collected electronic health record (EHR) data.
-
-This repository contains the code used to preprocess perioperative data, construct clinically meaningful feature domains, train and evaluate the **Domain-Aware Residual Network (DARN)**, and perform model interpretability and Responsible AI analyses.
-
----
+Research implementation accompanying the manuscript **A Responsible Domain-Aware Hybrid Framework for Interpretable Prediction of Postoperative Mortality Using Multimodal Perioperative Data** (Iqram Hussain and Jahowa Islam, manuscript in preparation/submission).
 
 ## Overview
 
-Perioperative mortality is a rare but clinically important outcome influenced by multiple interacting factors, including patient characteristics, comorbidities, preoperative laboratory measurements, surgical procedures, medications, and intraoperative physiology.
-
-The framework in this repository organizes heterogeneous perioperative variables into clinically meaningful domains rather than treating all predictors as a single unstructured feature vector.
-
-Each domain is processed through a dedicated representation-learning module, allowing the model to preserve clinical structure while learning nonlinear relationships across perioperative data.
-
-The analysis pipeline additionally incorporates:
+The framework estimates 30-day postoperative mortality using preoperative and intraoperative electronic health records (EHRs). It combines a uniformly fused Domain-Aware Residual Network (Uniform DARN) with XGBoost, using development out-of-fold (OOF) predictions for calibration, blend optimization and operating-threshold selection.
 
-* Model discrimination and calibration
-* Independent holdout evaluation
-* Domain-aware representation learning
-* Feature-level explainability
-* Domain-level interpretability
-* Subgroup performance assessment
-* Responsible AI evaluation
-* Reproducible model training and artifact generation
+Eight domains are represented: demographics, diagnoses, durations, interactions, intraoperative physiology, medications, preoperative laboratories and procedures. Uniform DARN uses independent domain encoders and fixed statistical fusion (mean, standard deviation, maximum and root-mean-square), not learned attention weights.
 
----
+## Study design and manuscript results
 
-## DARN Framework
+The corrected INSPIRE cohort excludes ASA physical status 6 organ-donor encounters. The manuscript reports:
 
-The **Domain-Aware Residual Network (DARN)** organizes perioperative predictors into clinically meaningful domains such as:
+| Cohort | Encounters | Deaths |
+|---|---:|---:|
+| Overall | 99,834 | 235 |
+| Development | 79,867 | 188 |
+| Locked holdout | 19,967 | 47 |
 
-* Demographics
-* Diagnoses and comorbidities
-* Preoperative laboratory measurements
-* Intraoperative vital signs
-* Medications
-* Procedures
-* Surgical and anesthesia duration
-* Clinically motivated interaction features
+Five-fold cross-fitting within development uses fold-training-only preprocessing, variance filtering and supervised feature selection. The components are trained in parallel, calibrated and blended using development predictions; the final blend is calibrated before locked-holdout evaluation.
 
-Domain-specific neural encoders learn representations independently before the information is integrated for mortality prediction.
+| Hybrid blend holdout metric | Manuscript value |
+|---|---:|
+| AUROC | 0.9746 |
+| AUPRC | 0.2959 |
+| Brier score | 0.001959 |
+| Development-defined threshold | 0.003909 |
+| Sensitivity | 91.5% |
+| Specificity | 94.1% |
+| Positive predictive value | 3.53% |
+| Encounters flagged | 6.10% |
+| Deaths detected | 43/47 |
 
-This architecture is designed to preserve the clinical organization of the input data while allowing nonlinear relationships to be learned across heterogeneous perioperative information.
+These are manuscript-reported internal-validation results, not an independent rerun of the code. The small event count limits subgroup precision; external validation is required.
 
----
+## Repository structure
 
-## Model Workflow
+- [src/](src/): temporal-safe dataset construction and strict-OOF model training/evaluation.
+- [figures/](figures/): analysis and plotting scripts.
+- [tables/](tables/): cohort table generation.
+- [analysis/](analysis/): supplementary analyses, publication-package builders and integrity checks.
 
-```text
-Perioperative EHR Data
-        │
-        ▼
-Data Cleaning and Cohort Construction
-        │
-        ▼
-Preprocessing
- ├── Missing-value imputation
- ├── Continuous-variable scaling
- ├── Categorical encoding
- └── Variance filtering
-        │
-        ▼
-Clinical Domain Construction
-        │
-        ├── Demographics
-        ├── Diagnoses
-        ├── Preoperative Labs
-        ├── Intraoperative Vitals
-        ├── Medications
-        ├── Procedures
-        ├── Durations
-        └── Interaction Features
-        │
-        ▼
-Domain-Specific DARN Encoders
-        │
-        ▼
-Domain Fusion
-        │
-        ▼
-Mortality Risk Prediction
-        │
-        ├── Discrimination
-        ├── Calibration
-        ├── Explainability
-        └── Responsible AI Evaluation
-```
+Start with [dataset construction](src/build_temporal_safe_mortality_dataset.py), followed by the [strict-OOF modeling pipeline](src/Mortality_DARN_full_pipe_v6_temporal_safe_strict_oof.py). Inspect script arguments and configure local dataset/run paths before execution. The repository does not currently provide a pinned environment manifest.
 
----
+## Interpretability and Responsible AI
 
-## Responsible AI and Interpretability
+- Direct GradientSHAP for Uniform DARN and TreeSHAP for XGBoost.
+- Feature- and domain-level attribution, correlation and clustering.
+- Fitted-model domain masking and full leave-one-domain-out retraining, which answer different questions.
+- Discrimination, calibration, clinical alert burden, error analysis and exploratory subgroup auditing.
 
-The pipeline evaluates the model beyond overall predictive performance.
-
-### Feature-Level Explainability
+Attributions describe component behavior, not causal effects. Subgroup audits do not establish fairness or clinical safety.
 
-Model explanations identify individual perioperative variables contributing most strongly to predicted mortality risk.
+## Supplementary materials for the current manuscript
 
-The repository supports attribution-based analysis to characterize both the magnitude and direction of individual feature contributions.
+| Item | Description |
+|---|---|
+| Figure S1 | Error patterns and clinical operating characteristics of the primary hybrid model |
+| Figure S2 | Exploratory subgroup specificity and positive predictive value |
+| Figure S3 | Tail-focused calibration |
+| Figure S4 | Descriptive eye/ear diagnosis sensitivity analysis |
+| Supplementary Data S1 | Complete fold-specific list of variance-filtered-out transformed features |
 
-### Domain-Level Interpretability
+The current manuscript uses four supplementary figures. Existing publication-package scripts may retain older figure numbering or additional analyses; reconcile their output with the current captions rather than assuming numbering is interchangeable.
 
-Feature-level explanations are aggregated into predefined clinical domains to determine how broader components of perioperative care contribute to model predictions.
+### Supplementary Data S1
 
-Domain-level analyses provide an interpretation layer that more closely reflects clinical reasoning than isolated feature rankings.
+The training pipeline already exports `variance_filtered_out_features_all_folds.csv` in the completed run directory (columns: `fold`, `feature`, `variance`, `retained`). The full audit is saved as `variance_filter_all_folds.csv`, with per-fold audits named `variance_filter_features.csv`.
 
-### Domain Ablation
-
-Clinical domains can be systematically removed from the model to quantify their contribution to predictive performance.
-
-This provides a complementary evaluation of domain importance beyond attribution scores alone.
-
-### Subgroup Evaluation
-
-Model performance is evaluated across clinically relevant patient groups, including demographic and perioperative risk strata.
-
-These analyses are intended to identify potential disparities in predictive performance and support responsible evaluation before clinical translation.
-
-### Calibration
-
-Predicted mortality probabilities are evaluated against observed event rates to assess whether estimated risks correspond to actual outcome frequencies.
-
----
-
-## Data
-
-This project uses the **INSPIRE perioperative dataset**, a publicly available and de-identified perioperative EHR resource derived from Seoul National University Hospital.
-
-INSPIRE is available through PhysioNet:
-
-https://physionet.org/content/inspire/
-
-The original INSPIRE data are **not redistributed in this repository**.
-
-Users should obtain the dataset directly from PhysioNet and comply with the corresponding data-use requirements.
-
----
-
-## Repository Contents
-
-The repository contains code for the major stages of the modeling pipeline, including:
-
-```text
-domain-aware-mortality/
-│
-├── README.md
-│
-├── notebooks/
-│   └── analysis notebooks
-│
-├── src/
-│   ├── preprocessing
-│   ├── feature engineering
-│   ├── domain construction
-│   ├── model definition
-│   ├── training
-│   ├── evaluation
-│   └── explainability
-│
-├── figures/
-│   └── manuscript and analysis figures
-│
-├── results/
-│   └── generated model outputs
-│
-└── requirements.txt
-```
-
-The exact directory structure may vary depending on the released version of the analysis code.
-
----
-
-## Main Analysis Components
-
-The workflow includes:
-
-1. Cohort construction
-2. Outcome definition
-3. Perioperative feature extraction
-4. Missing-data preprocessing
-5. Categorical one-hot encoding
-6. Continuous-variable scaling
-7. Variance-based feature filtering
-8. Clinical domain assignment
-9. Training/development and independent holdout separation
-10. DARN model training
-11. Baseline-model comparison
-12. Performance evaluation
-13. Calibration analysis
-14. Feature attribution
-15. Domain-level interpretation
-16. Domain ablation
-17. Subgroup and Responsible AI analyses
-18. Figure and table generation
-
-All preprocessing transformations used for model development should be fitted using the training data only and subsequently applied unchanged to validation or holdout data to prevent information leakage.
-
----
-
-## Evaluation Metrics
-
-Mortality prediction is evaluated using complementary discrimination and calibration metrics, including:
-
-* Area under the receiver operating characteristic curve (**AUROC**)
-* Area under the precision-recall curve (**AUPRC**)
-* Brier score
-* Sensitivity
-* Specificity
-* Positive predictive value
-* Negative predictive value
-* Calibration characteristics
-* Risk concentration across high-risk prediction strata
-
-For a rare outcome such as perioperative mortality, AUPRC and event prevalence should be considered alongside AUROC when interpreting model performance.
-
----
-
-## Example Figure Integration
-
-Manuscript figures can be displayed directly in the GitHub README.
-
-For example:
-
-```markdown
-## Model Framework
-
-<p align="center">
-  <img src="figures/Figure1.png" width="900">
-</p>
-
-**Figure 1.** Domain-aware framework for perioperative mortality prediction.
-```
-
-Additional figures can be added in the same way:
-
-```markdown
-## Model Performance
-
-<p align="center">
-  <img src="figures/Figure_Performance.png" width="900">
-</p>
-```
-
-Recommended organization:
-
-```text
-figures/
-├── Figure1_Framework.png
-├── Figure2_Cohort.png
-├── Figure3_Performance.png
-├── Figure4_Explainability.png
-├── Figure5_Domain_Analysis.png
-└── Figure6_Responsible_AI.png
-```
-
----
-
-## Installation
-
-Clone the repository:
+Use the actual completed run corresponding to the manuscript, not a different run. For the reported 2,661 transformed features per fold and retained counts of 1,298, 1,304, 1,299, 1,304 and 1,301, the expected excluded counts are 1,363, 1,357, 1,362, 1,357 and 1,360 (6,799 rows total). Check these against the saved audit before submission.
 
 ```bash
-git clone https://github.com/iqram20/domain-aware-mortality.git
-cd domain-aware-mortality
+RUN_DIR=/path/to/verified/manuscript/run
+cp "$RUN_DIR/variance_filtered_out_features_all_folds.csv" Supplementary_Data_S1.csv
 ```
 
-Create a Python environment:
+This is a feature-level audit, not a patient-level dataset. The actual CSV and final supplementary figure document are not included in this repository at this update.
 
-```bash
-conda create -n darn-mortality python=3.10
-conda activate darn-mortality
-```
+## Data availability
 
-Install the required packages:
+INSPIRE v1.3: https://physionet.org/content/inspire/1.3/
 
-```bash
-pip install -r requirements.txt
-```
+Obtain the source data directly from PhysioNet under its applicable data-use terms. Do not redistribute patient-level records.
 
----
+## Intended use
 
-## Running the Analysis
-
-After obtaining and preparing the INSPIRE dataset, update the appropriate input and output paths in the analysis configuration or notebook.
-
-The general execution order is:
-
-```text
-1. Load INSPIRE data
-2. Construct the study cohort
-3. Generate perioperative predictors
-4. Preprocess and encode variables
-5. Assign features to clinical domains
-6. Create development and holdout datasets
-7. Train DARN
-8. Evaluate the locked holdout cohort
-9. Generate model explanations
-10. Perform subgroup and Responsible AI analyses
-11. Export figures, tables, and model artifacts
-```
-
-Because the original clinical dataset is not distributed with this repository, local paths must be configured before reproducing the complete analysis.
-
----
-
-## Reproducibility
-
-To improve reproducibility, the analysis uses fixed random seeds for data splitting and model initialization where applicable.
-
-Important model artifacts should include:
-
-* Train/validation/test assignments
-* Selected feature lists
-* Clinical domain mappings
-* Preprocessing parameters
-* Trained model checkpoints
-* Predicted probabilities
-* Evaluation metrics
-* Calibration outputs
-* Feature attribution matrices
-* Domain-level attribution results
-* Subgroup evaluation results
-
-Researchers reproducing the analysis should preserve subject-level separation between model-development and holdout datasets.
-
----
-
-## Intended Use
-
-This framework is intended for **research purposes** and methodological evaluation of perioperative risk prediction.
-
-The model is **not intended for direct clinical use without external validation**.
-
-Performance should be independently assessed in geographically and clinically distinct populations before considering clinical implementation. Differences in patient populations, surgical practice, coding systems, measurement frequency, missing-data patterns, and institutional workflows may affect model transportability.
-
----
-
-## Code Availability
-
-The implementation of the domain-aware mortality prediction framework is available in this repository:
-
-https://github.com/iqram20/domain-aware-mortality
-
----
-
-## Data Availability
-
-The study uses the publicly available INSPIRE perioperative dataset.
-
-**INSPIRE:**
-https://physionet.org/content/inspire/
-
-No patient-level INSPIRE data are redistributed through this repository.
-
----
+Research evaluation of risk stratification at the end of surgery or in the immediate postoperative period. The model may identify encounters warranting additional clinician review or enhanced surveillance, but is not intended to replace clinical judgment or autonomously determine treatment, surgical cancellation or ICU allocation. External validation and prospective evaluation are necessary before clinical implementation.
 
 ## Citation
 
-If you use this code or framework in your research, please cite the associated manuscript.
-
-```bibtex
-@article{hussain_darn_mortality,
-  title   = {Domain-Aware Interpretable Deep Learning for Perioperative Mortality Prediction},
-  author  = {Hussain, Iqram and collaborators},
-  journal = {To be updated},
-  year    = {2026}
-}
-```
-
-The citation information should be updated after final publication.
-
----
+Hussain I, Islam J. *A Responsible Domain-Aware Hybrid Framework for Interpretable Prediction of Postoperative Mortality Using Multimodal Perioperative Data.* Manuscript; publication details pending.
 
 ## Authors
 
-**Iqram Hussain, PhD**
-Department of Anesthesiology
-Weill Cornell Medicine
-Cornell University
-New York, NY, USA
+- **Iqram Hussain** — Department of Anesthesiology, Weill Cornell Medicine, Cornell University, New York, USA.
+- **Jahowa Islam** — Department of Science, Borough of Manhattan Community College, The City University of New York, New York, USA.
 
+## Reuse
 
-
----
-
-## License
-
-Please refer to the repository license for conditions governing reuse of the source code.
-
-The INSPIRE dataset remains subject to the terms and conditions established by PhysioNet and the original dataset providers.
-
----
-
-## Disclaimer
-
-This repository is intended for research and educational use. Predictions generated by the models should not be interpreted as medical advice or used independently for clinical decision-making without appropriate external validation, regulatory review, and prospective clinical evaluation.
+No explicit repository license was present in the inspected repository tree. INSPIRE remains subject to its own data-use terms.
