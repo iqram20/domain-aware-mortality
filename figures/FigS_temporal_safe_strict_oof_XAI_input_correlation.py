@@ -1715,16 +1715,21 @@ def reconstruct_union_test_matrix(
 
 def discover_importance_file(
     run_dir: pathlib.Path,
+    attribution_dir: Optional[pathlib.Path] = None,
 ) -> pathlib.Path:
-    """
-    Locate the Uniform DARN GradientSHAP importance table generated from the
-    same final temporal-safe strict-OOF run.
-    """
+    """Locate the DARN attribution table from the same strict-OOF run."""
+    if attribution_dir is None:
+        attribution_dir = (
+            run_dir / "figures_revised_manuscript"
+            / "figure4_darn_xgboost_AB_strict_oof"
+        )
+    summary = json.loads(require_file(
+        attribution_dir / "component_explainability_summary.json"
+    ).read_text())
+    if summary.get("run_id") != run_dir.name:
+        raise RuntimeError("Figure 4 attribution artifacts belong to another run.")
     return require_file(
-        run_dir
-        / "figures_revised_manuscript"
-        / "figure4_darn_xgboost_AB_strict_oof"
-        / "uniform_darn_gradientshap_feature_importance.csv"
+        attribution_dir / "uniform_darn_gradientshap_feature_importance.csv"
     )
 
 
@@ -2311,16 +2316,16 @@ def configure_style() -> None:
     mpl.rcParams.update(
         {
             "font.family": "DejaVu Sans",
-            "font.size": 13,
+            "font.size": 16,
             "axes.linewidth": 1.0,
             "axes.edgecolor": "black",
-            "axes.titlesize": 15,
-            "axes.labelsize": 14,
-            "xtick.labelsize": 12.5,
-            "ytick.labelsize": 12.5,
+            "axes.titlesize": 19,
+            "axes.labelsize": 16,
+            "xtick.labelsize": 14,
+            "ytick.labelsize": 14,
             "legend.fontsize": 12,
             "legend.frameon": False,
-            "figure.titlesize": 19,
+            "figure.titlesize": 23,
             "figure.facecolor": "white",
             "savefig.facecolor": "white",
             "pdf.fonttype": 42,
@@ -2490,9 +2495,9 @@ def create_figure(
 
     fig.suptitle(
 
-        "Feature correlation and domain structure of the Uniform DARN component",
+        "Feature correlation and domain structure of Uniform DARN",
 
-        fontsize=19,
+        fontsize=23,
 
         fontweight="bold",
 
@@ -2558,7 +2563,7 @@ def create_figure(
 
         ha="center",
 
-        fontsize=10.5,
+        fontsize=14,
 
     )
 
@@ -2566,7 +2571,7 @@ def create_figure(
 
         ordered_labels,
 
-        fontsize=10.5,
+        fontsize=14,
 
     )
 
@@ -2584,17 +2589,9 @@ def create_figure(
 
     )
 
-    ax_a.set_xlabel(
+    ax_a.set_xlabel("")
 
-        "Top direct-attribution features"
-
-    )
-
-    ax_a.set_ylabel(
-
-        "Top direct-attribution features"
-
-    )
+    ax_a.set_ylabel("")
 
 
 
@@ -2638,7 +2635,7 @@ def create_figure(
 
         orientation="right",
 
-        leaf_font_size=10.5,
+        leaf_font_size=14,
 
         ax=ax_b,
 
@@ -2666,7 +2663,7 @@ def create_figure(
 
     ax_b.set_title(
 
-        "B. Horizontal hierarchical clustering of top attributed features",
+        "B. Hierarchical clustering of top features",
 
         fontweight="bold",
 
@@ -2682,11 +2679,7 @@ def create_figure(
 
     )
 
-    ax_b.set_ylabel(
-
-        "Top direct-attribution features"
-
-    )
+    ax_b.set_ylabel("")
 
     ax_b.grid(
 
@@ -2766,7 +2759,7 @@ def create_figure(
 
         ha="right",
 
-        fontsize=12.0,
+        fontsize=15,
 
     )
 
@@ -2774,7 +2767,7 @@ def create_figure(
 
         domain_labels,
 
-        fontsize=12.0,
+        fontsize=15,
 
     )
 
@@ -2810,7 +2803,7 @@ def create_figure(
 
                 va="center",
 
-                fontsize=10.5,
+                fontsize=14,
 
                 color=(
 
@@ -2928,7 +2921,7 @@ def create_figure(
 
         domain_attribution["display_domain"],
 
-        fontsize=12.5,
+        fontsize=15,
 
     )
 
@@ -2986,7 +2979,7 @@ def create_figure(
 
         0,
 
-        maximum * 1.24,
+        maximum * 1.34,
 
     )
 
@@ -3017,7 +3010,7 @@ def create_figure(
 
             ha="left",
 
-            fontsize=11.5,
+            fontsize=14,
 
         )
 
@@ -3092,6 +3085,7 @@ def run_analysis(
     top_k: int,
 
     force_recompute_matrix: bool,
+    attribution_dir: Optional[pathlib.Path] = None,
 
 ) -> None:
 
@@ -3163,11 +3157,7 @@ def run_analysis(
 
 
 
-    importance_file = discover_importance_file(
-
-        run_dir
-
-    )
+    importance_file = discover_importance_file(run_dir, attribution_dir)
 
 
 
@@ -3540,6 +3530,11 @@ def parse_args(
 
 
     parser.add_argument(
+        "--attribution_dir", type=pathlib.Path, default=None,
+        help="Figure 4 output directory for the same strict-OOF run.",
+    )
+
+    parser.add_argument(
 
         "--top_k",
 
@@ -3678,6 +3673,7 @@ def main() -> None:
         top_k=args.top_k,
 
         force_recompute_matrix=args.force_recompute_matrix,
+        attribution_dir=args.attribution_dir,
 
     )
 
