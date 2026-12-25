@@ -534,17 +534,17 @@ def set_figure_style() -> None:
 
             "font.family": "DejaVu Sans",
 
-            "font.size": 12,
+            "font.size": 15,
 
-            "axes.titlesize": 14,
+            "axes.titlesize": 18,
 
-            "axes.labelsize": 12.5,
+            "axes.labelsize": 15.5,
 
-            "xtick.labelsize": 11.5,
+            "xtick.labelsize": 14,
 
-            "ytick.labelsize": 11.5,
+            "ytick.labelsize": 14,
 
-            "legend.fontsize": 11,
+            "legend.fontsize": 13,
 
             "axes.linewidth": 0.9,
 
@@ -845,17 +845,17 @@ def build_figure(
 
         2,
 
-        left=0.075,
+        left=0.115,
 
-        right=0.98,
+        right=0.955,
 
         bottom=0.055,
 
-        top=0.945,
+        top=0.940,
 
-        hspace=0.38,
+        hspace=0.46,
 
-        wspace=0.32,
+        wspace=0.36,
 
     )
 
@@ -863,9 +863,9 @@ def build_figure(
 
     fig.suptitle(
 
-        "Model performance and clinical utility for 30-day postoperative mortality prediction",
+        "Model performance and clinical utility",
 
-        fontsize=18,
+        fontsize=23,
 
         fontweight="bold",
 
@@ -919,9 +919,9 @@ def build_figure(
 
         }
 
-        marker_size = 6.8 if emphasized else 5.4
+        marker_size = 8.5 if emphasized else 7.0
 
-        line_width = 1.7 if emphasized else 1.15
+        line_width = 2.0 if emphasized else 1.5
 
 
 
@@ -1025,6 +1025,8 @@ def build_figure(
     ax_a_auc.set_xlim(auc_low, auc_high)
 
     ax_a_pr.set_xlim(0.0, pr_high)
+    ax_a_auc.locator_params(axis="x", nbins=4)
+    ax_a_pr.locator_params(axis="x", nbins=4)
 
     ax_a_auc.set_ylim(-0.55, len(forest) - 0.45)
 
@@ -1036,7 +1038,7 @@ def build_figure(
 
         [DISPLAY_NAMES.get(name, name) for name in forest["model"]],
 
-        fontsize=11.5,
+        fontsize=14,
 
     )
 
@@ -1048,7 +1050,7 @@ def build_figure(
 
     ax_a_auc.set_xlabel("AUROC (95% CI)")
 
-    ax_a_pr.set_xlabel("AUPRC (95% CI)")
+    ax_a_pr.set_xlabel(f"AUPRC (95% CI)\nEvent prevalence: {100*prevalence:.3f}%")
 
     ax_a_auc.set_title(
 
@@ -1077,28 +1079,6 @@ def build_figure(
         zorder=1,
 
     )
-
-    ax_a_pr.text(
-
-        prevalence,
-
-        len(forest) - 0.45,
-
-        f" prevalence\n{prevalence:.4f}",
-
-        rotation=90,
-
-        va="top",
-
-        ha="left",
-
-        fontsize=10.5,
-
-        color="dimgray",
-
-    )
-
-
 
     for axis in (ax_a_auc, ax_a_pr):
 
@@ -1228,7 +1208,7 @@ def build_figure(
 
         frameon=False,
 
-        fontsize=10.5,
+        fontsize=13,
 
         loc="lower right",
 
@@ -1314,23 +1294,24 @@ def build_figure(
 
         [DISPLAY_NAMES.get(name, name) for name in metrics["model"]],
 
-        rotation=27,
+        rotation=35,
 
         ha="right",
 
-        fontsize=11.5,
+        fontsize=14,
 
     )
 
-    ax_c.set_ylim(0, 1.05)
+    ax_c.set_ylim(0, 1.20)
+    ax_c.set_yticks(np.linspace(0, 1, 6))
 
     ax_c.set_ylabel("Performance")
 
-    ax_c.set_title("C. Performance at the development-defined operating point", loc="left", fontweight="bold")
+    ax_c.set_title("C. Performance at the\ndevelopment-defined threshold", loc="left", fontweight="bold")
 
     ax_c.grid(axis="y", linestyle="--", alpha=0.20)
 
-    ax_c.legend(frameon=False, fontsize=11, ncol=2, loc="upper left")
+    ax_c.legend(frameon=False, fontsize=13, ncol=2, loc="upper left")
 
 
 
@@ -1406,7 +1387,7 @@ def build_figure(
 
             va="bottom",
 
-            fontsize=11.5,
+            fontsize=14,
 
             fontweight="bold" if "Hybrid" in row["model"] else "normal",
 
@@ -1420,21 +1401,21 @@ def build_figure(
 
         [DISPLAY_NAMES.get(name, name) for name in metrics["model"]],
 
-        rotation=27,
+        rotation=35,
 
         ha="right",
 
-        fontsize=11.5,
+        fontsize=14,
 
     )
 
-    ax_d.set_ylabel("Alerts per 1,000 procedures")
+    ax_d.set_ylabel("Alerts per 1,000 encounters")
 
     ax_d_ppv.set_ylabel("Positive predictive value (%)")
 
     ax_d_ppv.set_ylim(0.0, max(5.0, 1.25 * 100.0 * float(metrics["Precision"].max())))
 
-    ax_d.set_title("D. Clinical efficiency and alert burden", loc="left", fontweight="bold")
+    ax_d.set_title("D. Alert burden and positive predictive value", loc="left", fontweight="bold")
 
     ax_d.grid(axis="y", linestyle="--", alpha=0.20)
 
@@ -1446,29 +1427,7 @@ def build_figure(
 
     ]
 
-    ax_d.legend(handles=handles, frameon=False, fontsize=11.5, loc="upper left")
-
-    ax_d.text(
-
-        0.99,
-
-        0.97,
-
-        f"Numbers above bars indicate deaths detected (out of {n_events})",
-
-        transform=ax_d.transAxes,
-
-        ha="right",
-
-        va="top",
-
-        fontsize=10.5,
-
-        color="dimgray",
-
-    )
-
-
+    ax_d.legend(handles=handles, frameon=False, fontsize=13, loc="upper left")
 
     # -------------------------------------------------------------------------
 
@@ -1576,7 +1535,7 @@ def build_figure(
 
     ax_e.grid(linestyle="--", alpha=0.20)
 
-    ax_e.legend(frameon=False, fontsize=10.5, loc="upper left")
+    ax_e.legend(frameon=False, fontsize=13, loc="upper left")
 
 
 
@@ -1614,7 +1573,7 @@ def build_figure(
 
             100.0 * table["threshold_probability"].astype(float),
 
-            table["net_benefit"].astype(float),
+            1000.0 * table["net_benefit"].astype(float),
 
             color=dca_colors[model_name],
 
@@ -1638,15 +1597,34 @@ def build_figure(
 
     ax_f.axhline(0.0, color="black", linewidth=0.8, alpha=0.55)
 
-    ax_f.set_xlabel("Threshold probability (%)")
-
-    ax_f.set_ylabel("Net benefit")
+    # Retain every decision-curve value in the exported table; zoom the panel
+    # to the range of the fitted-model curves so rare-event net benefit is legible.
+    principal_nb = 1000.0 * dca_filtered.loc[
+        dca_filtered["model"] != "Treat all", "net_benefit"
+    ].to_numpy(dtype=float)
+    principal_nb = principal_nb[np.isfinite(principal_nb)]
+    if principal_nb.size == 0:
+        raise RuntimeError("No finite non-treat-all decision-curve values.")
+    low = min(0.0, float(principal_nb.min()))
+    high = max(0.0, float(principal_nb.max()))
+    span = max(high - low, 0.1)
+    lower = low - 0.42 * span
+    upper = high + 0.10 * span
+    ax_f.set_ylim(lower, upper)
+    treat_all_nb = 1000.0 * dca_filtered.loc[
+        dca_filtered["model"] == "Treat all", "net_benefit"
+    ].to_numpy(dtype=float)
+    xlabel = "Threshold probability (%)"
+    if np.any(treat_all_nb < lower):
+        xlabel += "\nTreat-all curve continues below plotted range"
+    ax_f.set_xlabel(xlabel)
+    ax_f.set_ylabel("Net benefit per 1,000 encounters")
 
     ax_f.set_title("F. Decision-curve analysis", loc="left", fontweight="bold")
 
     ax_f.grid(linestyle="--", alpha=0.20)
 
-    ax_f.legend(frameon=False, fontsize=10.5, loc="best")
+    ax_f.legend(frameon=False, fontsize=12, loc="lower left", ncol=2)
 
 
 
