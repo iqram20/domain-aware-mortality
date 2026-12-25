@@ -1025,8 +1025,8 @@ def build_figure(
     ax_a_auc.set_xlim(auc_low, auc_high)
 
     ax_a_pr.set_xlim(0.0, pr_high)
-    ax_a_auc.locator_params(axis="x", nbins=4)
-    ax_a_pr.locator_params(axis="x", nbins=4)
+    ax_a_auc.xaxis.set_major_locator(mpl.ticker.MultipleLocator(0.05))
+    ax_a_pr.xaxis.set_major_locator(mpl.ticker.MultipleLocator(0.10))
 
     ax_a_auc.set_ylim(-0.55, len(forest) - 0.45)
 
@@ -1084,7 +1084,7 @@ def build_figure(
 
         axis.grid(axis="x", linestyle="--", alpha=0.18)
 
-        axis.tick_params(axis="x", labelsize=8.0)
+        axis.tick_params(axis="x", labelsize=12.5)
 
 
 
@@ -1307,7 +1307,7 @@ def build_figure(
 
     ax_c.set_ylabel("Performance")
 
-    ax_c.set_title("C. Performance at the\ndevelopment-defined threshold", loc="left", fontweight="bold")
+    ax_c.set_title("C. Threshold-based performance", loc="left", fontweight="bold")
 
     ax_c.grid(axis="y", linestyle="--", alpha=0.20)
 
@@ -1379,17 +1379,19 @@ def build_figure(
 
             i,
 
-            float(alerts_per_1000.iloc[i]) + max(4.0, 0.022 * max_alerts),
+            0.84 * float(alerts_per_1000.iloc[i]),
 
             f"{int(row['TP'])}/{n_events}",
 
             ha="center",
 
-            va="bottom",
+            va="top",
 
-            fontsize=14,
+            fontsize=13,
 
-            fontweight="bold" if "Hybrid" in row["model"] else "normal",
+            color=("white" if sum(w * c for w, c in zip((0.2126, 0.7152, 0.0722), bars[i].get_facecolor()[:3])) < 0.48 else "black"),
+
+            fontweight="bold",
 
         )
 
@@ -1415,7 +1417,7 @@ def build_figure(
 
     ax_d_ppv.set_ylim(0.0, max(5.0, 1.25 * 100.0 * float(metrics["Precision"].max())))
 
-    ax_d.set_title("D. Alert burden and positive predictive value", loc="left", fontweight="bold")
+    ax_d.set_title("D. Alert burden and PPV", loc="left", fontweight="bold")
 
     ax_d.grid(axis="y", linestyle="--", alpha=0.20)
 
@@ -1477,7 +1479,7 @@ def build_figure(
 
                 linewidth=0,
 
-                label="Hybrid blend 95% bootstrap CI",
+                label="Blend 95% CI",
 
             )
 
@@ -1497,7 +1499,7 @@ def build_figure(
 
             color=model_colors[model_name],
 
-            label=f"{DISPLAY_NAMES.get(model_name, model_name)} (Brier={float(metrics.loc[metrics['model'] == model_name, 'Brier'].iloc[0]):.6f})",
+            label=f"{DISPLAY_NAMES.get(model_name, model_name)} ({float(metrics.loc[metrics['model'] == model_name, 'Brier'].iloc[0]):.6f})",
 
         )
 
@@ -1535,7 +1537,7 @@ def build_figure(
 
     ax_e.grid(linestyle="--", alpha=0.20)
 
-    ax_e.legend(frameon=False, fontsize=13, loc="upper left")
+    ax_e.legend(frameon=False, fontsize=12.5, loc="upper left", title="Brier score in parentheses", title_fontsize=12.5)
 
 
 
@@ -1624,7 +1626,7 @@ def build_figure(
 
     ax_f.grid(linestyle="--", alpha=0.20)
 
-    ax_f.legend(frameon=False, fontsize=12, loc="lower left", ncol=2)
+    ax_f.legend(frameon=False, fontsize=12, loc="lower right", ncol=2)
 
 
 
