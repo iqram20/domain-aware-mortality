@@ -2623,16 +2623,20 @@ def plot_figure4_two_panel(
     top_k: int,
 ) -> None:
     """Generate the focused two-panel main manuscript Figure 4."""
-    fig = plt.figure(figsize=(20, 10.5))
+    fig = plt.figure(figsize=(22, 11.5))
+    # Dedicated middle gutter for the second panel's feature labels, and a
+    # dedicated colorbar column so no attribution points are obscured.
     grid = fig.add_gridspec(
-        1,
-        2,
-        width_ratios=[1, 1],
-        wspace=0.34,
+        1, 4,
+        width_ratios=[1, 0.48, 1, 0.035],
+        left=0.16, right=0.925,
+        top=0.91, bottom=0.14,
+        wspace=0.08,
     )
 
     ax_a = fig.add_subplot(grid[0, 0])
-    ax_b = fig.add_subplot(grid[0, 1])
+    ax_b = fig.add_subplot(grid[0, 2])
+    cax = fig.add_subplot(grid[0, 3])
 
     darn_clip = draw_component_beeswarm(
         ax_a,
@@ -2642,7 +2646,7 @@ def plot_figure4_two_panel(
         darn_result["features"],
         top_k=top_k,
         title="A. Uniform DARN: GradientSHAP",
-        xlabel="GradientSHAP contribution to mortality logit",
+        xlabel="GradientSHAP contribution (mortality logit)",
         random_state=RANDOM_STATE,
     )
 
@@ -2654,7 +2658,7 @@ def plot_figure4_two_panel(
         xgb_result["features"],
         top_k=top_k,
         title="B. XGBoost: TreeSHAP",
-        xlabel="TreeSHAP contribution to raw prediction margin",
+        xlabel="TreeSHAP contribution (raw margin)",
         random_state=RANDOM_STATE + 11,
     )
 
@@ -2663,44 +2667,46 @@ def plot_figure4_two_panel(
         cmap=cm.get_cmap(CMAP_NAME),
     )
     color_scalar.set_array([])
-    colorbar = fig.colorbar(
-        color_scalar,
-        ax=[ax_a, ax_b],
-        fraction=0.022,
-        pad=0.018,
-        shrink=0.90,
-    )
+    import textwrap
+    for ax in (ax_a, ax_b):
+        ax.set_yticklabels(
+            [textwrap.fill(t.get_text(), width=24, break_long_words=False, break_on_hyphens=False)
+             for t in ax.get_yticklabels()],
+            fontsize=15, linespacing=0.95,
+        )
+        ax.tick_params(axis="both", labelsize=15)
+        ax.xaxis.label.set_size(16)
+        ax.title.set_size(19)
+        ax.locator_params(axis="x", nbins=6)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+    colorbar = fig.colorbar(color_scalar, cax=cax)
     colorbar.set_ticks([0, 1])
     colorbar.set_ticklabels(["Low", "High"])
     colorbar.set_label(
-        "Transformed feature value",
+        "Within-feature scaled value",
         rotation=270,
-        labelpad=20,
-        fontsize=12.5,
+        labelpad=22,
+        fontsize=16,
     )
-    colorbar.ax.tick_params(labelsize=11.5)
+    colorbar.ax.tick_params(labelsize=15)
 
     fig.suptitle(
         "Component-level explainability of Uniform DARN and XGBoost",
-        fontsize=18,
+        fontsize=23,
         fontweight="bold",
-        y=0.982,
+        y=0.975,
     )
 
-    clipping_note = ""
+    n_explain = int(np.asarray(darn_result["attributions"]).shape[0])
+    note = f"Event-enriched attribution sample: {n_explain:,} holdout encounters."
     if darn_clip is not None or xgb_clip is not None:
-        clipping_note = (
-            f" Display truncated at the {DISPLAY_CLIP_PERCENTILE:g}th "
-            "percentile of absolute attribution within each panel."
+        note += (
+            f" Display clipped at the {DISPLAY_CLIP_PERCENTILE:g}th percentile "
+            "of absolute contributions separately for each component."
         )
-
-
-    fig.subplots_adjust(
-        left=0.15,
-        right=0.93,
-        top=0.935,
-        bottom=0.10,
-    )
+    fig.text(0.5, 0.035, note, ha="center", va="center", fontsize=13)
 
     save_figure_all_formats(fig, output_path)
     plt.show()
